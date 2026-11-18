@@ -15,13 +15,14 @@ do
 done
 conda activate /nird/datalake/NS16000B/blomster-env
 
-# parse experiment info
-caseid=$(yq -r '.experiment.caseid' recipe.yml)
-year_start=$(yq -r '.experiment.year_start' recipe.yml)
-year_end=$(yq -r '.experiment.year_end' recipe.yml)
+# parse experiments info
+caseid=$(yq -r '.experiments.test.caseid' recipe.yml)
+year_start=$(yq -r '.experiments.test.year_start' recipe.yml)
+year_end=$(yq -r '.experiments.test.year_end' recipe.yml)
 www_root=$(yq -r '.jupyterbook.www_root' recipe.yml)
 work_root=$(yq -r '.workdir.work_root' recipe.yml)
 project=$(echo $www_root |grep -oP 'NS\d+K' |tr '[:upper:]' '[:lower:]')
+
 if echo $www_root | grep 'datalake' >/dev/null 2>&1 ; then
   dataservice='datalake'
 else
@@ -34,6 +35,12 @@ umask 002
 # generate TOC and inject parameters to notebooks
 python configure.py
 python compute_climo.py
+if [ $? -ne 0 ]; then
+  echo "ERROR calculating climatologies, EXIT!"
+  exit
+fi
+
+exit
 
 # build the book
 jupyter-book clean notebooks --all
@@ -45,7 +52,7 @@ cp recipe.yml notebooks/{_config.yml,_toc.yml,diagnostics.yml} notebooks/_build/
 # Publish
 chmod -R g+w notebooks/_build/html
 if test -w ${www_root} ; then
-  www_sub=${caseid}/yrs${year_start}to${year_end}-obs
+  www_sub=${caseid}/yrs${year_start}to${year_end}
   mkdir -p ${www_root}/${www_sub}
   rsync -au --delete --remove-source-files notebooks/_build/html/ ${www_root}/${www_sub}
   echo 'Gedneratd diagnostics is at:'
@@ -56,10 +63,3 @@ else
   echo "notebooks/_build/html"
 fi
 
-# cleanup
-#for nbdir in $(cat recipe.yml|grep '\- file: ' |cut -d: -f2 |awk -F/ '{print $(NF-1)}' |uniq)
-##for nbdir in $(yq -r '.diagnostics.root' recipe.yml) $(yq -r '.diagnostics.chapters' recipe.yml|grep 'file' |cut -d: -f2 |awk -F/ '{print $(NF-1)}' |uniq)
-#do
-#  echo $nbdir
-#  rm -rf $nbdir
-#done

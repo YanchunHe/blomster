@@ -10,15 +10,15 @@ root_path = Path(here())
 
 # load recipe
 yaml=YAML()
-with open(root_path.joinpath('recipe_dev.yml'), 'r') as f:
+with open(root_path.joinpath('recipe.yml'), 'r') as f:
     cfg = yaml.load(f)
 
 # generate TOC
 toc = {}
 toc = {
     'format': 'jb-book',
-    'root': cfg['diagnostics']['root'],
-    'chapters': cfg['diagnostics']['chapters']
+    'root': cfg['notebooks']['root'],
+    'chapters': cfg['notebooks']['chapters']
 }
 with open(root_path.joinpath('notebooks/_toc.yml'), 'w') as f:
     yaml.dump(toc, f)
@@ -38,20 +38,22 @@ with open(root_path.joinpath('notebooks/_toc.yml'), 'w') as f:
 #    pm.execute_notebook(
 #        str(pynb),
 #        str(out),
-#        parameters=cfg['experiment'],
+#        parameters=cfg['experiments'],
 #        prepare_only=True,
 #        log_level="ERROR",
 #    )
 
-# save settings to a YAML file
-settings = {}
-settings = {
+# save part of the info in recipe.yml to diagnostics.yml (exclude notebooks)
+diagnostics = {}
+diagnostics = {
     "blomster": cfg["blomster"],
-    "experiment": cfg["experiment"],
+    "cache": cfg["cache"],
     "jupyterbook": cfg["jupyterbook"],
+    "experiments": cfg["experiments"],
     "grids": cfg["grids"],
-    "datasets": cfg["datasets"]
+    "datasets": cfg["datasets"],
+    "diagnostics": cfg["diagnostics"]
 }
 
 with open(root_path.joinpath('notebooks/diagnostics.yml'), "w") as f:
-    yaml.dump(settings, f)
+    yaml.dump(diagnostics, f)

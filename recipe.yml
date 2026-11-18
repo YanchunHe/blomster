@@ -1,47 +1,81 @@
 # ------------------------------------------------------------
-#   Configuration for the tool 
+#   Configuration for 'blomster' tool
 # ------------------------------------------------------------
 blomster:
-  version     : 0.1
-  source_root : /nird/datalake/NS16000B/blomster
-  work_root   : /scratch/yanchun/blomster
+  version: 0.1
+  root: /nird/datalake/NS16000B/blomster
+# ------------------------------------------------------------
+#   Configuration for cached diagnosed climo and ts
+# ------------------------------------------------------------
+cache:
+  root: /scratch/yanchun/blomster
   # overwrite cached climatologies and time series, True/False
-  overwrite   : True
-
-# ------------------------------------------------------------
-#   Configuration for the simulation
-# ------------------------------------------------------------
-experiment:
-
-  caseid      : N1850frc2_f09_tn14_20191012
-  input_root  : /nird/datalake/NS9560K/noresm/cases
-  grid_label  : tnx1v4
-  year_start  : 1421
-  year_end    : 1450
+# overwrite: true
+  overwrite: false
 
 # ------------------------------------------------------------
 #   Configuration for generated Jupyter Book
 # ------------------------------------------------------------
 jupyterbook:
-  www_root    : /nird/datalake/NS9560K/www/diagnostics/blomster/yanchun
+  www_root: /nird/datalake/NS9560K/www/diagnostics/blomster/yanchun
+
+# ------------------------------------------------------------
+#   Configuration for the test and control simulations
+# ------------------------------------------------------------
+experiments:
+  test:
+    caseid      : n1850GHGGaxg.LM.nor30b27.002.20261016
+    input_root  : /nird/datalake/NS9560K/noresm3/cases
+    grid_label  : tnx1v4
+    year_start  : 0131
+    year_end    : 0150
+
+  ctrl:
+    caseid      : N1850frc2_f09_tn14_20191012
+    input_root  : /nird/datalake/NS9560K/noresm/cases
+    grid_label  : tnx1v4
+    year_start  : 1431
+    year_end    : 1450
+
+  more:
+    caseid      : nHistGHGGaxg.LM.nor30b28.r1i1p1f1.010.20261030
+    input_root  : /nird/datalake/NS9560K/noresm3/cases
+    grid_label  : tnx1v4
+    year_start  : 1951
+    year_end    : 1970
+
+# another:
+#   caseid: xxxx
+#   input_root: /xxx/xxx
+#   grid_label: tnx1v4
+#   year_start: xxxx
+#   year_end: xxxx
+
+#   caseid      : N1850_OC25_20191024_hfreq
+#   input_root  : /nird/datapeak/NS2345K/noresm/cases
+#   grid_label  : tnx025v4
+#   year_start  : 0221
+#   year_end    : 0250
 
 # -----------------------------------------
 #   Configuration for required variables
 # -----------------------------------------
 variables:                        # required variables
   blom:                           # ocean component
-    hy:                           # file tag
-      climo: ['templvl','salnlvl']
+#   hy:                           # file tag
+#     climo: ['templvl','salnlvl'
 #       'idlagelvl',
 #       'uvellvl','vvellvl', # rotate first
-      timeseries: []
+#       ]
+#     timeseries: []
 #   hbgcy:
 #     climo: ['co2fxd','co2fxu']
 #     timeseries: ['co2fxd','co2fxu']
     hm:
-      climo: ['sst','sss',
-        'templvl','salnlvl']
+      climo: ['sst','sss']
+#       'templvl','salnlvl']
 #       'mldb04'
+#       ]
       timeseries: ['sstga','sssga','tempga','salnga',
         'volgs','massgs',
         'masstr','heattr','salttr',
@@ -55,7 +89,15 @@ variables:                        # required variables
 
 # cice:
 #   h:
-#     climo: ['aice']
+#     climo: ['aice','albsni','flat_ai','fsens_ai',
+#       'fsalt_ai','fbot','fhocn_ai','fswthru_ai',
+#       'siage','siflcondbot','siflcondtop','siflfwbot',
+#       'siflfwdrain','sifllattop','sifllwdtop','sifllwutop',
+#       'siflsaltbot','siflsenstop','siflswdbot','siflswdtop',
+#       'siflswutop','sipr','sisali','sisnthick','sitempbot',
+#       'sitempsnic','sithick','siconc','sidmassmeltbot',
+#       'sidmassmeltlat','sidmassmelttop','sihc','simass',
+#       'sisnconc','sisnhc','sisnmass','sivol']
 #     timeseries: []
 #   h1:
 #     climo: []
@@ -65,7 +107,7 @@ variables:                        # required variables
 # ------------------------------------------------------------
 #   Jupyter notebooks for diagnostics
 # ------------------------------------------------------------
-diagnostics:
+notebooks:
   root: index
   chapters:
     - file: BLOM/intro.ipynb
@@ -133,3 +175,9 @@ datasets:
     mask_RECCAP2_file: 
       /nird/datalake/NS16000B/blomster/grids/mask/RECCAP2_region_masks_all_v20221025.nc
 
+# -------------------------------------------------------------
+#   Diagnosed climatologies and time series for the experiments
+#   (will be automatically popublated)
+# -------------------------------------------------------------
+diagnostics:
+  # caseid for the test case
