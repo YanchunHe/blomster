@@ -4,158 +4,239 @@ import calendar
 import copy
 import os
 import subprocess
-import sys
-
-#import sys
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
-from pyprojroot import here
 from ruamel.yaml import YAML
 
-# Get project root
-root_path = Path(here())
+try:
+    from pyprojroot import here
+except ImportError:
+    def here():
+        return Path(__file__).resolve().parent
 
-# read recipe.yml
-yaml=YAML()
-with open(root_path.joinpath('recipe.yml')) as f:
-    cfg = yaml.load(f)
 
-    cache_root = cfg["cache"]["root"]
-    overwrite = cfg["cache"]["overwrite"]
-    variables = cfg["variables"]
-
-# define the frequency mapping for each tag
-freq={"hy": "yearly", "hm": "monthly",
-      "hbgcy": "yearly", "hbgcm": "monthly",
-      "h":"monthly", "h1":"daily"}
-realm = {
+FREQUENCY = {
+    "hy": "yearly",
+    "hm": "monthly",
+    "hbgcy": "yearly",
+    "hbgcm": "monthly",
+    "h": "monthly",
+    "h1": "daily",
+}
+REALM = {
     "blom": "ocn",
     "cice": "ice",
     "micom": "ocn",
 }
-
-# Save generated climatology information to a YAML file
-diagnostics_file = "notebooks/diagnostics.yml"
-with open(root_path.joinpath(diagnostics_file), "r") as f:
-    diagnostics = yaml.load(f)
-    diagnostics["diagnostics"] = {}
-
-# Common configuration based on your ncclimo output
-suffix = "climo.nc"
-
-# Define seasons with their respective start and end months (ncclimo standard)
-seasons_meta = {
+SEASONS = {
     "ANN": ("01", "12"),
-    "DJF": ("01", "12"),  # ncclimo typically sets DJF to the full year span
+    "DJF": ("01", "12"),
     "MAM": ("03", "05"),
     "JJA": ("06", "08"),
     "SON": ("09", "11"),
 }
 
-# Optional: ensure system NCO is used, not a user-overridden version
-env = os.environ.copy()
-env['NCO_PATH_OVERRIDE'] = 'No'
 
-for model, tags in variables.items():       # model: [blom, cice]
-    for tag, varlist in tags.items():       # tag: [hy, hm, hbgcy, hbgcm]
-        climo = varlist["climo"]
-        if not climo:
-            continue
-        print("----------------------------------")
-        print(f"Process: {model}, {tag}, {climo}")
+def load_yaml(path):
+    yaml = YAML(typ="rt")
+    with path.open("r", encoding="utf-8") as stream:
+        return yaml, yaml.load(stream)
 
-        for caseid in cfg["experiments"]:
-            input_root = cfg["experiments"][caseid]["input_root"]
-            year_start = cfg["experiments"][caseid]["year_start"]
-            year_end = cfg["experiments"][caseid]["year_end"]
-        
-            # make leading zeros
-            yyyy1 = f"{year_start:04d}"
-            yyyy2 = f"{year_end:04d}"
-    
-            # test model tag, blom or micom
-            mdl_nm = model
-            if model == 'blom':
-                data_path = Path(input_root).joinpath(f"{caseid}/{realm[model]}/hist")
-                file_pattern = f"{caseid}.blom.{tag}.{yyyy1}*.nc"
-                if not any(data_path.glob(file_pattern)):
-                    print(f"No files {file_pattern} found under {data_path}")
-                    mdl_nm = 'micom'
-                    file_pattern = f"{caseid}.{mdl_nm}.{tag}.{yyyy1}*.nc"
-                    print(f"Try {file_pattern}")
+
+def atomic_dump_yaml(yaml, path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = None
+    try:
+        with NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as stream:
+            yaml.dump(data, stream)
+            stream.flush()
+            os.fsync(stream.fileno())
+            temporary_path = Path(stream.name)
+        temporary_path.replace(path)
+    finally:
+        if temporary_path is not None and temporary_path.exists():
+            temporary_path.unlink()
+
+
+def integer_year(value, field, caseid):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        raise ValueError(
+            f"Experiment '{caseid}' has invalid {field}: {value!r}"
+        ) from None
+
+
+def main():
+    root_path = Path(here())
+    recipe_path = root_path / "recipe.yml"
+    diagnostics_path = root_path / "notebooks" / "diagnostics.yml"
+    yaml, cfg = load_yaml(recipe_path)
+
+    cache_root = Path(cfg["cache"]["root"])
+    overwrite = cfg["cache"]["overwrite"] is True
+    num_of_threads = cfg["cache"]["num_of_threads"]
+    if isinstance(num_of_threads, bool):
+        raise ValueError("cache.num_of_threads must be a positive integer")
+    try:
+        num_of_threads = int(num_of_threads)
+    except (TypeError, ValueError):
+        raise ValueError(
+            "cache.num_of_threads must be a positive integer"
+        ) from None
+    if num_of_threads < 1:
+        raise ValueError("cache.num_of_threads must be a positive integer")
+    variables = cfg["variables"]
+    experiments = cfg["experiments"]
+
+    _, diagnostics = load_yaml(diagnostics_path)
+    diagnostics["diagnostics"] = {}
+
+    for caseid in experiments:
+        diagnostics["diagnostics"][caseid] = {
+            "climos": {
+                model: {
+                    tag: {}
+                    for tag in tags
+                }
+                for model, tags in variables.items()
+            },
+            "timeseries": {},
+        }
+        diagnostics["diagnostics"][caseid]["timeseries"] = copy.deepcopy(
+            diagnostics["diagnostics"][caseid]["climos"]
+        )
+
+    ncclimo = root_path / "utils" / "ncclimo"
+    if not ncclimo.is_file():
+        raise FileNotFoundError(f"ncclimo executable not found: {ncclimo}")
+
+    env = os.environ.copy()
+    env["NCO_PATH_OVERRIDE"] = "No"
+
+    for model, tags in variables.items():
+        if model not in REALM:
+            raise ValueError(f"Unknown model/realm: '{model}'")
+
+        for tag, varlist in tags.items():
+            climo = varlist["climo"]
+            if not climo:
+                continue
+            if tag not in FREQUENCY:
+                raise ValueError(f"No climatology frequency configured for tag '{tag}'")
+
+            print("----------------------------------")
+            print(f"Process: {model}, {tag}, {climo}")
+
+            for caseid, experiment in experiments.items():
+                input_root = Path(experiment["input_root"])
+                year_start = integer_year(
+                    experiment["year_start"], "year_start", caseid
+                )
+                year_end = integer_year(
+                    experiment["year_end"], "year_end", caseid
+                )
+                if year_start > year_end:
+                    raise ValueError(
+                        f"Experiment '{caseid}' has year_start after year_end"
+                    )
+
+                yyyy1 = f"{year_start:04d}"
+                yyyy2 = f"{year_end:04d}"
+                model_name = model
+                data_path = input_root / caseid / REALM[model] / "hist"
+
+                if model == "blom":
+                    file_pattern = f"{caseid}.blom.{tag}.{yyyy1}*.nc"
                     if not any(data_path.glob(file_pattern)):
                         print(f"No files {file_pattern} found under {data_path}")
-                        continue
+                        model_name = "micom"
+                        file_pattern = f"{caseid}.{model_name}.{tag}.{yyyy1}*.nc"
+                        print(f"Try {file_pattern}")
+                        if not any(data_path.glob(file_pattern)):
+                            print(
+                                f"No files {file_pattern} found under {data_path}"
+                            )
+                            continue
 
-            # ncclimo arguments
-            args = [
-                "utils/ncclimo",
-                "-m", mdl_nm,
-                "-h", tag,
-                f"--clm_md={freq[tag]}",
-                "-c", f"{caseid}",
-                "-i", f"{input_root}/{caseid}/{realm[model]}/hist",
-                "-o", f"{cache_root}/{caseid}/climo/{model}.{tag}",
-                "-s", str(year_start),
-                "-e", str(year_end),
-                "-v", ",".join(climo),
-                "-p", "background",
-                "-j", "6"              
-            ]
-
-            if overwrite is True:
-                # Execute ncclimo
-                print(" ".join(args))
-                process = subprocess.run(
-                    args,
-                    check=False,
-                   #capture_output=True,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    env=env,
-                    text=True
+                output_path = (
+                    cache_root / caseid / "climo" / f"{model}.{tag}"
                 )
-                # Check for success
-                if process.returncode == 0:
+                args = [
+                    str(ncclimo),
+                    "-m",
+                    model_name,
+                    "-h",
+                    tag,
+                    f"--clm_md={FREQUENCY[tag]}",
+                    "-c",
+                    caseid,
+                    "-i",
+                    str(data_path),
+                    "-o",
+                    str(output_path),
+                    "-s",
+                    str(year_start),
+                    "-e",
+                    str(year_end),
+                    "-v",
+                    ",".join(climo),
+                    "-p",
+                    "background",
+                    "-j",
+                    str(num_of_threads),
+                ]
+
+                if overwrite:
+                    print(" ".join(args))
+                    process = subprocess.run(
+                        args,
+                        check=False,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT,
+                        env=env,
+                        text=True,
+                    )
+                    if process.returncode != 0:
+                        raise RuntimeError(
+                            f"Climatology generation failed for "
+                            f"{caseid}, {model}.{tag} "
+                            f"(exit {process.returncode}):\n{process.stdout}"
+                        )
                     print("Climatology generated successfully.")
                 else:
-                    print("\nERROR: Climatology generation failed.")
-                    print(process.stdout)
-            else:
-                print("Skip computing existing climotologies..")
+                    print("Skip computing existing climatologies.")
 
-            diagnostics["diagnostics"][caseid]={"climos":{}, "timeseries":{}}
-            diagnostics["diagnostics"][caseid]["climos"] = {
-                "blom": {
-                    "hy": {},
-                    "hm": {},
-                    "hbgcy": {},
-                    "hbgcm": {},
-                },
-                "cice": {
-                    "h": {},
-                    "h1": {},
-                }
-            }
-            diagnostics["diagnostics"][caseid]["timeseries"] = copy.deepcopy(diagnostics["diagnostics"][caseid]["climos"])
+                climo_entries = diagnostics["diagnostics"][caseid]["climos"][
+                    model
+                ][tag]
 
-            # Monthly files (01 to 12)
-            for i in range(1, 13):
-                mm = f"{i:02d}"
-                mth = calendar.month_abbr[i].upper()
-                fname = f"{caseid}_{mm}_{yyyy1}{mm}_{yyyy2}{mm}_{suffix}"
-                diagnostics["diagnostics"][caseid]['climos'][model][tag][mth] = f"{cache_root}/{caseid}/climo/{model}.{tag}/{fname}"
-            
-            # Seasonal files
-            for climo_period, (start_m, end_m) in seasons_meta.items():
-                fname = f"{caseid}_{climo_period}_{yyyy1}{start_m}_{yyyy2}{end_m}_{suffix}"
-                diagnostics["diagnostics"][caseid]['climos'][model][tag][climo_period] = f"{cache_root}/{caseid}/climo/{model}.{tag}/{fname}"
+                for month_number in range(1, 13):
+                    month = f"{month_number:02d}"
+                    month_name = calendar.month_abbr[month_number].upper()
+                    filename = (
+                        f"{caseid}_{month}_{yyyy1}{month}_"
+                        f"{yyyy2}{month}_climo.nc"
+                    )
+                    climo_entries[month_name] = str(output_path / filename)
 
-            # ANN files
-            start_m, end_m = seasons_meta["ANN"]
-            fname = f"{caseid}_ANN_{yyyy1}{start_m}_{yyyy2}{end_m}_{suffix}"
-            diagnostics["diagnostics"][caseid]['climos'][model][tag]['ANN'] = f"{cache_root}/{caseid}/climo/{model}.{tag}/{fname}"
+                for period, (start_month, end_month) in SEASONS.items():
+                    filename = (
+                        f"{caseid}_{period}_{yyyy1}{start_month}_"
+                        f"{yyyy2}{end_month}_climo.nc"
+                    )
+                    climo_entries[period] = str(output_path / filename)
 
-# Write the structure to a YAML file
-with open(root_path.joinpath(diagnostics_file), "w") as f:
-    yaml.dump(diagnostics, f)
+    atomic_dump_yaml(yaml, diagnostics_path, diagnostics)
+
+
+if __name__ == "__main__":
+    main()

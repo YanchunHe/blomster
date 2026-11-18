@@ -9,9 +9,10 @@ blomster:
 # ------------------------------------------------------------
 cache:
   root: /scratch/yanchun/blomster
+  num_of_threads: 12
   # overwrite cached climatologies and time series, True/False
-# overwrite: true
-  overwrite: false
+  overwrite: true
+# overwrite: false
 
 # ------------------------------------------------------------
 #   Configuration for generated Jupyter Book
@@ -126,9 +127,9 @@ notebooks:
         - file: BLOM/zonal_mean/zonal_mean.ipynb
         - file: BLOM/AO/intro.ipynb
           sections:
-  #         - file: BLOM/AO/Arctic_Ocean.ipynb
             - file: BLOM/AO/Profiles.ipynb
             - file: BLOM/AO/Sections.ipynb
+  #         - file: BLOM/AO/Arctic_Ocean.ipynb
     - file: HAMOCC/intro.ipynb
     - file: CICE/intro.ipynb
 
@@ -158,23 +159,23 @@ grids:
 #   Observational datasets for benchmarking
 # ------------------------------------------------------------
 datasets:
-  WOA13v2:
-    1deg:
-      data_root: /nird/datalake/NS16000B/blomster/datasets/WOA13/1deg
+  WOA13:
+    root: /nird/datalake/NS16000B/blomster/datasets/WOA13
+    1deg: woa13_decav_potmp00_01.nc
   PHC3.0:
-    data_root: /nird/datalake/NS16000B/blomster/datasets/PHC3.0
-    ANNUAL_file:
+    root: /nird/datalake/NS16000B/blomster/datasets/PHC3.0
+    annual_file:
       /nird/datalake/NS16000B/blomster/datasets/PHC3.0/phc3.0_annual.nc
-    SEASONAL_file:
+    seasonal_file:
       /nird/datalake/NS16000B/blomster/datasets/PHC3.0/phc3.0_seasonal.nc
-    MONTHLY_file:
-      /nird/datalake/NS16000B/blomster/datasets/PHC3.0/phc3.0_annual.nc
+    monthly_file:
+      /nird/datalake/NS16000B/blomster/datasets/PHC3.0/phc3.0_monthly.nc
     mask_RECCAP2_file: 
       /nird/datalake/NS16000B/blomster/grids/mask/RECCAP2_region_masks_all_v20221025.nc
 
 # -------------------------------------------------------------
 #   Diagnosed climatologies and time series for the experiments
-#   (will be automatically popublated)
+#   (will be automatically populated)
 # -------------------------------------------------------------
 diagnostics:
   # caseid for the test case
