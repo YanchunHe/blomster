@@ -16,9 +16,9 @@ done
 conda activate /nird/datalake/NS16000B/blomster-env
 
 # parse experiments info
-caseid=$(yq -r '.experiments.test.caseid' recipe.yml)
-year_start=$(yq -r '.experiments.test.year_start' recipe.yml)
-year_end=$(yq -r '.experiments.test.year_end' recipe.yml)
+caseid=$(yq -r ".experiments | keys | .[0]" recipe.yml)
+year_start=$(yq -r ".experiments.${caseid}.year_start" recipe.yml)
+year_end=$(yq -r ".experiments.${caseid}.year_end" recipe.yml)
 www_root=$(yq -r '.jupyterbook.www_root' recipe.yml)
 work_root=$(yq -r '.workdir.work_root' recipe.yml)
 project=$(echo $www_root |grep -oP 'NS\d+K' |tr '[:upper:]' '[:lower:]')

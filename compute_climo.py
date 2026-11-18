@@ -23,48 +23,6 @@ with open(root_path.joinpath('recipe.yml')) as f:
     overwrite = cfg["cache"]["overwrite"]
     variables = cfg["variables"]
 
-    # read test caseid
-#   try:
-#       test = cfg["experiments"]["test"]
-#       caseid_test = test["caseid"]
-#       input_root_test = test["input_root"]
-#       year_start_test = test["year_start"]
-#       year_end_test = test["year_end"]
-#   except KeyError:
-#       print("Test case name not defined, CHECK!")
-#       sys.exit(1)
-
-    # read ctrl caseid
-#   try:
-#       ctrl = cfg["experiments"]["ctrl2"]
-#       caseid_ctrl = ctrl["caseid"]
-#       input_root_ctrl = ctrl["input_root"]
-#       year_start_ctrl = ctrl["year_start"]
-#       year_end_ctrl = ctrl["year_end"]
-#   except KeyError:
-#       ctrl = None
-#       print("Ctrl case name not defined.")
-#       print("Compare test case with observations.")
-
-
-#if ctrl is not None:
-    #exps = [test, ctrl]
-#else:
-    #exps = test
-    
-#print(test)
-#print(exps)
-for expid in cfg["experiments"]:
-   expinfo = cfg["experiments"][expid]
-   caseid = expinfo["caseid"]
-   input_root = expinfo["input_root"]
-   year_start = expinfo["year_start"]
-   year_end = expinfo["year_end"]
-   print(caseid)
-   #print(exp["caseid"])
-
-#sys.exit()
-
 # define the frequency mapping for each tag
 freq={"hy": "yearly", "hm": "monthly",
       "hbgcy": "yearly", "hbgcm": "monthly",
@@ -93,7 +51,6 @@ seasons_meta = {
     "SON": ("09", "11"),
 }
 
-
 # Optional: ensure system NCO is used, not a user-overridden version
 env = os.environ.copy()
 env['NCO_PATH_OVERRIDE'] = 'No'
@@ -106,13 +63,10 @@ for model, tags in variables.items():       # model: [blom, cice]
         print("----------------------------------")
         print(f"Process: {model}, {tag}, {climo}")
 
-        for expid in cfg["experiments"]:
-            expinfo = cfg["experiments"][expid]
-            caseid = expinfo["caseid"]
-            input_root = expinfo["input_root"]
-            year_start = expinfo["year_start"]
-            year_end = expinfo["year_end"]
-            print(caseid)
+        for caseid in cfg["experiments"]:
+            input_root = cfg["experiments"][caseid]["input_root"]
+            year_start = cfg["experiments"][caseid]["year_start"]
+            year_end = cfg["experiments"][caseid]["year_end"]
         
             # make leading zeros
             yyyy1 = f"{year_start:04d}"
@@ -169,8 +123,8 @@ for model, tags in variables.items():       # model: [blom, cice]
             else:
                 print("Skip computing existing climotologies..")
 
-            diagnostics["diagnostics"][expid]={"climos":{}, "timeseries":{}}
-            diagnostics["diagnostics"][expid]["climos"] = {
+            diagnostics["diagnostics"][caseid]={"climos":{}, "timeseries":{}}
+            diagnostics["diagnostics"][caseid]["climos"] = {
                 "blom": {
                     "hy": {},
                     "hm": {},
@@ -182,24 +136,24 @@ for model, tags in variables.items():       # model: [blom, cice]
                     "h1": {},
                 }
             }
-            diagnostics["diagnostics"][expid]["timeseries"] = copy.deepcopy(diagnostics["diagnostics"][expid]["climos"])
+            diagnostics["diagnostics"][caseid]["timeseries"] = copy.deepcopy(diagnostics["diagnostics"][caseid]["climos"])
 
             # Monthly files (01 to 12)
             for i in range(1, 13):
                 mm = f"{i:02d}"
                 mth = calendar.month_abbr[i].upper()
                 fname = f"{caseid}_{mm}_{yyyy1}{mm}_{yyyy2}{mm}_{suffix}"
-                diagnostics["diagnostics"][expid]['climos'][model][tag][mth] = f"{cache_root}/{caseid}/climo/{model}.{tag}/{fname}"
+                diagnostics["diagnostics"][caseid]['climos'][model][tag][mth] = f"{cache_root}/{caseid}/climo/{model}.{tag}/{fname}"
             
             # Seasonal files
             for climo_period, (start_m, end_m) in seasons_meta.items():
                 fname = f"{caseid}_{climo_period}_{yyyy1}{start_m}_{yyyy2}{end_m}_{suffix}"
-                diagnostics["diagnostics"][expid]['climos'][model][tag][climo_period] = f"{cache_root}/{caseid}/climo/{model}.{tag}/{fname}"
+                diagnostics["diagnostics"][caseid]['climos'][model][tag][climo_period] = f"{cache_root}/{caseid}/climo/{model}.{tag}/{fname}"
 
             # ANN files
             start_m, end_m = seasons_meta["ANN"]
             fname = f"{caseid}_ANN_{yyyy1}{start_m}_{yyyy2}{end_m}_{suffix}"
-            diagnostics["diagnostics"][expid]['climos'][model][tag]['ANN'] = f"{cache_root}/{caseid}/climo/{model}.{tag}/{fname}"
+            diagnostics["diagnostics"][caseid]['climos'][model][tag]['ANN'] = f"{cache_root}/{caseid}/climo/{model}.{tag}/{fname}"
 
 # Write the structure to a YAML file
 with open(root_path.joinpath(diagnostics_file), "w") as f:

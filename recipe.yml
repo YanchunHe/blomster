@@ -23,39 +23,36 @@ jupyterbook:
 #   Configuration for the test and control simulations
 # ------------------------------------------------------------
 experiments:
-  test:
-    caseid      : n1850GHGGaxg.LM.nor30b27.002.20261016
+  # caseid:
+  n1850GHGGaxg.LM.nor30b27.002.20261016:
     input_root  : /nird/datalake/NS9560K/noresm3/cases
     grid_label  : tnx1v4
     year_start  : 0131
     year_end    : 0150
 
-  ctrl:
-    caseid      : N1850frc2_f09_tn14_20191012
+  N1850frc2_f09_tn14_20191012:
     input_root  : /nird/datalake/NS9560K/noresm/cases
     grid_label  : tnx1v4
     year_start  : 1431
     year_end    : 1450
 
-  more:
-    caseid      : nHistGHGGaxg.LM.nor30b28.r1i1p1f1.010.20261030
+  nHistGHGGaxg.LM.nor30b28.r1i1p1f1.010.20261030:
     input_root  : /nird/datalake/NS9560K/noresm3/cases
     grid_label  : tnx1v4
     year_start  : 1951
     year_end    : 1970
 
-# another:
-#   caseid: xxxx
-#   input_root: /xxx/xxx
-#   grid_label: tnx1v4
-#   year_start: xxxx
-#   year_end: xxxx
-
-#   caseid      : N1850_OC25_20191024_hfreq
+# N1850_OC25_20191024_hfreq
 #   input_root  : /nird/datapeak/NS2345K/noresm/cases
 #   grid_label  : tnx025v4
 #   year_start  : 0221
 #   year_end    : 0250
+#
+# even_more_caseid:
+#   input_root: /xxx/xxx
+#   grid_label: tnx1v4
+#   year_start: xxxx
+#   year_end: xxxx
 
 # -----------------------------------------
 #   Configuration for required variables
