@@ -93,15 +93,15 @@ python compute_climo.py
 
 # build the book
 jupyter-book clean notebooks --all
-jupyter-book build -qq -n notebooks
+jupyter-book build --config ./_config.yml -qq -n notebooks
 
 # Backup configs
-execute_dir=notebooks/_build/jupyter_execute
+execute_dir=_build/jupyter_execute
 mkdir -p "$execute_dir"
-cp "$recipe_file" notebooks/_config.yml notebooks/_toc.yml notebooks/diagnostics.yml "$execute_dir/"
+cp "$recipe_file" _config.yml notebooks/_toc.yml notebooks/diagnostics.yml "$execute_dir/"
 
 # Publish
-html_dir=notebooks/_build/html
+html_dir=_build/html
 if [[ ! -d "$html_dir" ]]; then
   echo "ERROR: Jupyter Book output not found: $html_dir" >&2
   exit 1

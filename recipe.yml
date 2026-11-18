@@ -11,8 +11,8 @@ cache:
   root: /scratch/yanchun/blomster
   num_of_threads: 12
   # overwrite cached climatologies and time series, True/False
-  overwrite: true
-# overwrite: false
+# overwrite: true
+  overwrite: false
 
 # ------------------------------------------------------------
 #   Configuration for generated Jupyter Book
