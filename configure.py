@@ -1,9 +1,10 @@
 #import sys
 from pathlib import Path
 
+from pyprojroot import here
+
 #import papermill as pm
 from ruamel.yaml import YAML
-from pyprojroot import here
 
 # Get project root
 root_path = Path(here())

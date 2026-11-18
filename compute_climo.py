@@ -9,8 +9,9 @@ import sys
 #import sys
 from pathlib import Path
 
-from ruamel.yaml import YAML
 from pyprojroot import here
+from ruamel.yaml import YAML
+
 # Get project root
 root_path = Path(here())
 
