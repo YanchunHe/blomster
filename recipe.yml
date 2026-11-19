@@ -11,8 +11,8 @@ cache:
   root: /scratch/yanchun/blomster
   num_of_threads: 12
   # overwrite cached climatologies and time series, True/False
-# overwrite: true
-  overwrite: false
+  overwrite: true
+# overwrite: false
 
 # ------------------------------------------------------------
 #   Configuration for generated Jupyter Book
@@ -25,31 +25,38 @@ jupyterbook:
 # ------------------------------------------------------------
 experiments:
   # caseid:
-  n1850GHGGaxg.LM.nor30b27.002.20261016:
-    input_root  : /nird/datalake/NS9560K/noresm3/cases
-    grid_label  : tnx1v4
-    year_start  : 0131
-    year_end    : 0150
-
-  N1850frc2_f09_tn14_20191012:
-    input_root  : /nird/datalake/NS9560K/noresm/cases
-    grid_label  : tnx1v4
-    year_start  : 1431
-    year_end    : 1450
-
   nHistGHGGaxg.LM.nor30b28.r1i1p1f1.010.20261030:
+    alias: test
     input_root  : /nird/datalake/NS9560K/noresm3/cases
     grid_label  : tnx1v4
     year_start  : 1951
     year_end    : 1970
 
+  n1850GHGGaxg.LM.nor30b27.002.20261016:
+    alias: ctrl
+    input_root  : /nird/datalake/NS9560K/noresm3/cases
+    grid_label  : tnx1v4
+    year_start  : 0131
+    year_end    : 0150
+
+
+  N1850frc2_f09_tn14_20191012:
+    alias: more
+    input_root  : /nird/datalake/NS9560K/noresm/cases
+    grid_label  : tnx1v4
+    year_start  : 1431
+    year_end    : 1450
+
+
 # N1850_OC25_20191024_hfreq
+#   alias: another
 #   input_root  : /nird/datapeak/NS2345K/noresm/cases
 #   grid_label  : tnx025v4
 #   year_start  : 0221
 #   year_end    : 0250
 #
 # even_more_caseid:
+#   alias: evenmore
 #   input_root: /xxx/xxx
 #   grid_label: tnx1v4
 #   year_start: xxxx
@@ -70,8 +77,8 @@ variables:                        # required variables
 #     climo: ['co2fxd','co2fxu']
 #     timeseries: ['co2fxd','co2fxu']
     hm:
-      climo: ['sst','sss']
-#       'templvl','salnlvl']
+      climo: ['sst','sss',
+        'templvl','salnlvl']
 #       'mldb04'
 #       ]
       timeseries: ['sstga','sssga','tempga','salnga',
