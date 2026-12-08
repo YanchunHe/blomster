@@ -1,48 +1,59 @@
-def load(grid_file, grid_type='p'):
-    import numpy as np
+def load(grid_file='grid.nc', grid_name='pmask'):
     import xarray as xr
     """
     Load grid data of BLOM.
 
     Args:
         grid_file (str): Path to the grid file.
-        grid_type (str): Grid type (e.g., 'p').
+        grid_name (str): Grid name (e.g., grid_name='plat').
 
     Returns:
-        tuple: Latitude, longitude, depth, mask and extended vertices (clat, clon).
+        grid: grid data as an xarray DataArray.
     """
-    with xr.open_dataset(grid_file) as grid:
-        lat = grid[grid_type + 'lat'].data
-        lon = grid[grid_type + 'lon'].data
-        clat = grid[grid_type + 'clat'].data
-        clon = grid[grid_type + 'clon'].data
-        mask= grid[grid_type + 'mask'].data
-        depth= grid[grid_type + 'depth'].data
+    with xr.open_dataset(grid_file) as ds:
+        grid = ds[grid_name]
 
-    dims = [x + 1 for x in list(lat.shape)]
-    clat_new = np.zeros(dims)
-    clon_new = np.zeros(dims)
-    clat_new[:-1, :-1] = clat[0, :, :]  # lower-left patch
-    clat_new[0:-1, -1] = clat[1, :, -1] # last column
-    clat_new[-1, 0:-1] = clat[3, -1, :] # last row
-    clat_new[-1, -1] = clat[2, -1, -1]  # upper-right corner
-
-    clon_new[:-1, :-1] = clon[0, :, :]
-    clon_new[0:-1, -1] = clon[1, :, -1]
-    clon_new[-1, 0:-1] = clon[3, -1, :]
-    clon_new[-1, -1] = clon[2, -1, -1]
-
-    return lat, lon, depth, mask, clat_new, clon_new
+    return grid
 
 def corners_to_vertices(c):
+        """
+    Convert cell corners to grid vertices.
+
+    The input stores the four corners of every grid cell, while many
+    operations (e.g. plotting, interpolation) need values at the grid
+    vertices. This function reconstructs the (y+1, x+1) vertex array by
+    taking the SW corner of each cell plus the last row and last column
+    of corners so that the full vertex grid is covered.
+
+    Parameters
+    ----------
+    c : numpy.ndarray
+        Cell corners with shape ``(4, ny, nx)``, ordered as
+        ``[SW, SE, NE, NW]`` (counter-clockwise starting at the
+        south-west corner).
+
+    Returns
+    -------
+    v : numpy.ndarray
+        Grid vertices with shape ``(ny + 1, nx + 1)`` and the same dtype
+        as ``c``.
+
+    Notes
+    -----
+    Mapping of corners to vertices:
+
+    - ``v[:-1, :-1]`` <- SW corner of each cell
+    - ``v[:-1, -1]``  <- SE corner of the easternmost column
+    - ``v[-1, :-1]``  <- NW corner of the northernmost row
+    - ``v[-1, -1]``   <- NE corner of the north-east cell
+    """
     import numpy as np
-    """(nv=4, y, x) cell corners [SW, SE, NE, NW] -> (y+1, x+1) grid vertices."""
-    ny, nx = c.shape
+    ny, nx = c.shape[1:]
     v = np.empty((ny + 1, nx + 1), dtype=c.dtype)
-    v[:-1, :-1] = c[0]        # SW corner of every cell
-    v[:-1, -1] = c[1][:, -1]  # SE corner of the easternmost column
-    v[-1, :-1] = c[2][-1, :]  # NE corner of the northernmost row
-    v[-1, -1] = c[2][-1, -1]
+    v[:-1, :-1] = c[0, :, :]
+    v[:-1, -1] = c[1, :, -1]
+    v[-1, :-1] = c[3, -1, :]
+    v[-1, -1] = c[2, -1, -1]
     return v
 
 def read_strait_indices(filename, strait_name):
