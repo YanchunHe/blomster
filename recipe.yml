@@ -24,28 +24,36 @@ jupyterbook:
 #   Configuration for the test and control simulations
 # ------------------------------------------------------------
 experiments:
-  # caseid:
-  nHistGHGGaxg.LM.nor30b28.r1i1p1f1.010.20261030:
+# test:
+  n1850esmGHGGaxg.LM.nor30b27.003.20261024:
     alias: test
+#   alias: esm-piControl
     input_root  : /nird/datalake/NS9560K/noresm3/cases
     grid_label  : tnx1v4
-    year_start  : 1951
-    year_end    : 1970
+    year_start  : 101
+    year_end    : 130
 
-  n1850GHGGaxg.LM.nor30b27.002.20261016:
-    alias: ctrl
-    input_root  : /nird/datalake/NS9560K/noresm3/cases
-    grid_label  : tnx1v4
-    year_start  : 0131
-    year_end    : 0150
+# nHistGHGGaxg.LM.nor30b28.r1i1p1f1.010.20261030:
+#   alias: test
+#   input_root  : /nird/datalake/NS9560K/noresm3/cases
+#   grid_label  : tnx1v4
+#   year_start  : 1951
+#   year_end    : 1970
+
+# n1850GHGGaxg.LM.nor30b27.002.20261016:
+#   alias: ctrl
+#   input_root  : /nird/datalake/NS9560K/noresm3/cases
+#   grid_label  : tnx1v4
+#   year_start  : 0131
+#   year_end    : 0150
 
 
-  N1850frc2_f09_tn14_20191012:
-    alias: more
-    input_root  : /nird/datalake/NS9560K/noresm/cases
-    grid_label  : tnx1v4
-    year_start  : 1431
-    year_end    : 1450
+# N1850frc2_f09_tn14_20191012:
+#   alias: more
+#   input_root  : /nird/datalake/NS9560K/noresm/cases
+#   grid_label  : tnx1v4
+#   year_start  : 1431
+#   year_end    : 1450
 
 
 # N1850_OC25_20191024_hfreq
@@ -136,6 +144,7 @@ notebooks:
           sections:
             - file: BLOM/AO/Profiles.ipynb
             - file: BLOM/AO/Sections.ipynb
+            - file: BLOM/AO/Map2d.ipynb
   #         - file: BLOM/AO/Arctic_Ocean.ipynb
     - file: HAMOCC/intro.ipynb
     - file: CICE/intro.ipynb

@@ -13,6 +13,7 @@ if [[ ! -f "$recipe_file" ]]; then
 fi
 
 # activate conda
+set +u
 activated=false
 for conda_sh in \
   "/conda/miniconda3/etc/profile.d/conda.sh" \
@@ -35,7 +36,9 @@ if [[ ! -d "$conda_env" ]]; then
   exit 1
 fi
 conda activate "$conda_env"
+set -u
 
+# sanity check for command availability
 for required_command in yq python jupyter-book rsync; do
   if ! command -v "$required_command" >/dev/null 2>&1; then
     echo "ERROR: required command not found: $required_command" >&2

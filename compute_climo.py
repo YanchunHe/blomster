@@ -215,9 +215,7 @@ def main():
                 else:
                     print("Skip computing existing climatologies.")
 
-                climo_entries = diagnostics["diagnostics"][caseid]["climos"][
-                    model
-                ][tag]
+                climo_entries = diagnostics["diagnostics"][caseid]["climos"][model][tag]
 
                 for month_number in range(1, 13):
                     month = f"{month_number:02d}"
